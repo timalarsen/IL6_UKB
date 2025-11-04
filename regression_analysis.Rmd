@@ -1,0 +1,1503 @@
+---
+title: "regression_analysis"
+output: html_document
+date: "2025-08-14"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+# Load packages
+```{r, echo = FALSE}
+install.packages("tidyverse")
+install.packages("gtsummary")
+```
+
+## Load data
+```{r}
+library(tidyverse)
+library(gtsummary)
+joined_table <- read.csv("/home/rstudio-server/Data/joined_table_analysis.csv")
+```
+
+# -----------------------------------------------------#
+## Regression models ##
+# -----------------------------------------------------#
+
+## Lifetime depression diagnosis using logistic regression
+
+# IL6
+```{r, message=FALSE, warning=FALSE}
+uv_model <- glm(formula = dep_diagnosis ~ il6_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  il6_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+      family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6_sd_trans", "IL6", term))
+
+
+# IL6R
+uv_model <- glm(formula = dep_diagnosis ~ il6r_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  il6r_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6r_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6r_sd_trans", "IL6R", term))
+
+
+# IL6ST
+uv_model <- glm(formula = dep_diagnosis ~ il6st_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  il6st_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6st_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6st_sd_trans", "IL6ST", term))
+
+
+# Dimer
+uv_model <- glm(formula = dep_diagnosis ~ bin_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  bin_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "bin_complex", "Dimer", term))
+
+
+# Trimer
+uv_model <- glm(formula = dep_diagnosis ~ tern_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  tern_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "tern_complex", "Trimer", term))
+
+
+# Free dimer
+uv_model <- glm(formula = dep_diagnosis ~ dimer2, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  dimer2 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "dimer2", "Free dimer", term))
+
+
+# Free IL6
+uv_model <- glm(formula = dep_diagnosis ~ free_il6, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  free_il6 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "free_il6", "Free IL6", term))
+
+
+# Activity score
+uv_model <- glm(formula = dep_diagnosis ~ activity_score_trans, 
+                family = "binomial", data = joined_table %>%
+                  mutate(activity_score_trans = scale(activity_score_trans)))
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  activity_score_trans + age_at_assessment_0 + sex + bmi + 
+                  townsend_deprivation + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(activity_score_trans = scale(activity_score_trans)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+activity_score_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "activity_score_trans", 
+                       "IL6 activity score", term))
+
+
+# CRP
+uv_model <- glm(formula = dep_diagnosis ~ crp_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = dep_diagnosis ~ 
+                  crp_sd_trans + age_at_assessment_0 + sex + bmi + 
+                  townsend_deprivation + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+crp_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "crp_sd_trans", "CRP", term))
+```
+
+## Combine into table
+```{r}
+# Combine all exposures
+all_exposures_dep_binary <- rbind(il6_combined_table,
+                                  il6r_combined_table,
+                                  il6st_combined_table,
+                                  crp_combined_table,
+                                  dimer_combined_table,
+                                  trimer_combined_table,
+                                  free_dimer_combined_table,
+                                  free_il6_combined_table,
+                                  activity_score_combined_table)
+
+all_exposures_dep_binary
+
+write.csv(all_exposures_dep_binary, "/home/rstudio-server/Outputs/all_exposures_dep_binary.csv")
+```
+
+# -----------------------------------------------------#
+## Depression score
+# -----------------------------------------------------#
+
+```{r, message=FALSE, warning=FALSE}
+# IL6
+uv_model <- lm(formula = dep_total_score ~ il6_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  il6_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6_sd_trans", "IL6", term))
+
+
+# IL6R
+uv_model <- lm(formula = dep_total_score ~ il6r_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  il6r_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6r_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6r_sd_trans", "IL6R", term))
+
+# IL6ST
+uv_model <- lm(formula = dep_total_score ~ il6st_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  il6st_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6st_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6st_sd_trans", "IL6ST", term))
+
+
+# Dimer
+uv_model <- lm(formula = dep_total_score ~ bin_complex, 
+                data = joined_table %>%
+                 mutate(bin_complex = scale(bin_complex)))
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  bin_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(bin_complex = scale(bin_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "bin_complex", "Dimer", term))
+
+
+# Trimer
+uv_model <- lm(formula = dep_total_score ~ tern_complex, 
+                data = joined_table %>%
+                 mutate(tern_complex = scale(tern_complex)))
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  tern_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(tern_complex = scale(tern_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "tern_complex", "Trimer", term))
+
+
+# Free dimer
+uv_model <- lm(formula = dep_total_score ~ dimer2, 
+                data = joined_table %>%
+                 mutate(dimer2 = scale(dimer2)))
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  dimer2 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(dimer2 = scale(dimer2)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "dimer2", "Free dimer", term))
+
+
+# Free IL6
+uv_model <- lm(formula = dep_total_score ~ free_il6, 
+                data = joined_table %>%
+                 mutate(free_il6 = scale(free_il6)))
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  free_il6 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(free_il6 = scale(free_il6)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "free_il6", "Free IL6", term))
+
+
+# Activity score including substitution step
+uv_model <- lm(formula = dep_total_score ~ activity_score_trans, 
+               data = joined_table)
+
+mv_model <- lm(formula = dep_total_score ~ 
+                 activity_score_trans + age_at_assessment_0 + sex + 
+                 scale(bmi) +
+                 scale(townsend_deprivation) + alcohol_intake_frequency + 
+                 smoking_status + 
+                 biobank_centre, 
+               data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+activity_score_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "activity_score_trans", "IL6 activity score (incl. sub. step)", term))
+
+
+# CRP
+uv_model <- lm(formula = dep_total_score ~ crp_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = dep_total_score ~ 
+                  crp_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+crp_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "crp_sd_trans", "CRP", term))
+```
+
+```{r}
+# Combine all exposures
+all_exposures_dep_score <- rbind(il6_combined_table,
+                                  il6r_combined_table,
+                                  il6st_combined_table,
+                                  crp_combined_table,
+                                  dimer_combined_table,
+                                  trimer_combined_table,
+                                  free_dimer_combined_table,
+                                  free_il6_combined_table,
+                                  activity_score_combined_table)
+
+all_exposures_dep_score
+
+write.csv(all_exposures_dep_score, "/home/rstudio-server/Outputs/all_exposures_dep_score.csv")
+```
+
+# -----------------------------------------------------#
+## Lifetime GAD diagnosis
+# -----------------------------------------------------#
+
+
+```{r}
+# IL6
+uv_model <- glm(formula = gad_diagnosis ~ il6_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  il6_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6_sd_trans", "IL6", term))
+
+
+# IL6R
+uv_model <- glm(formula = gad_diagnosis ~ il6r_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  il6r_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6r_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6r_sd_trans", "IL6R", term))
+
+
+# IL6ST
+uv_model <- glm(formula = gad_diagnosis ~ il6st_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  il6st_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6st_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6st_sd_trans", "IL6ST", term))
+
+
+# Dimer
+uv_model <- glm(formula = gad_diagnosis ~ bin_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  bin_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "bin_complex", "Dimer", term))
+
+
+# Trimer
+uv_model <- glm(formula = gad_diagnosis ~ tern_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  tern_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "tern_complex", "Trimer", term))
+
+
+# Free dimer
+uv_model <- glm(formula = gad_diagnosis ~ dimer2, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  dimer2 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "dimer2", "Free dimer", term))
+
+
+# Free IL6
+uv_model <- glm(formula = gad_diagnosis ~ free_il6, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  free_il6 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "free_il6", "Free IL6", term))
+
+
+# Activity score including substitution step
+uv_model <- glm(formula = gad_diagnosis ~ activity_score_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  activity_score_trans + age_at_assessment_0 + sex +
+                  scale(bmi) +
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+activity_score_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "activity_score_trans", "IL6 activity score (incl. sub. step)", term))
+
+
+
+# CRP
+uv_model <- glm(formula = gad_diagnosis ~ crp_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = gad_diagnosis ~ 
+                  crp_sd_trans + age_at_assessment_0 + sex + bmi + 
+                  townsend_deprivation + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+crp_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "crp_sd_trans", "CRP", term))
+
+```
+
+# Combine all exposures
+```{r}
+all_exposures_gad_binary <- rbind(il6_combined_table,
+                                  il6r_combined_table,
+                                  il6st_combined_table,
+                                  crp_combined_table,
+                                  dimer_combined_table,
+                                  trimer_combined_table,
+                                  free_dimer_combined_table,
+                                  free_il6_combined_table,
+                                  activity_score_combined_table)
+
+all_exposures_gad_binary
+
+write.csv(all_exposures_gad_binary, "/home/rstudio-server/Outputs/all_exposures_gad_binary.csv")
+```
+
+
+
+# -----------------------------------------------------#
+## GAD score
+# -----------------------------------------------------#
+
+```{r}
+# IL6
+uv_model <- lm(formula = gad_score ~ il6_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = gad_score ~ 
+                  il6_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6_sd_trans", "IL6", term))
+
+
+# IL6R
+uv_model <- lm(formula = gad_score ~ il6r_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = gad_score ~ 
+                  il6r_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6r_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6r_sd_trans", "IL6R", term))
+
+# IL6ST
+uv_model <- lm(formula = gad_score ~ il6st_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = gad_score ~ 
+                  il6st_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6st_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6st_sd_trans", "IL6ST", term))
+
+
+# Dimer
+uv_model <- lm(formula = gad_score ~ bin_complex, 
+                data = joined_table %>%
+                 mutate(bin_complex = scale(bin_complex)))
+
+mv_model <- lm(formula = gad_score ~ 
+                  bin_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(bin_complex = scale(bin_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "bin_complex", "Dimer", term))
+
+
+# Trimer
+uv_model <- lm(formula = gad_score ~ tern_complex, 
+                data = joined_table %>%
+                 mutate(tern_complex = scale(tern_complex)))
+
+mv_model <- lm(formula = gad_score ~ 
+                  tern_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(tern_complex = scale(tern_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "tern_complex", "Trimer", term))
+
+
+# Free dimer
+uv_model <- lm(formula = gad_score ~ dimer2, 
+                data = joined_table %>%
+                 mutate(dimer2 = scale(dimer2)))
+
+mv_model <- lm(formula = gad_score ~ 
+                  dimer2 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(dimer2 = scale(dimer2)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "dimer2", "Free dimer", term))
+
+
+# Free IL6
+uv_model <- lm(formula = gad_score ~ free_il6, 
+                data = joined_table %>%
+                 mutate(free_il6 = scale(free_il6)))
+
+mv_model <- lm(formula = gad_score ~ 
+                  free_il6 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table %>%
+                 mutate(free_il6 = scale(free_il6)))
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "free_il6", "Free IL6", term))
+
+
+# Activity score including substitution step
+uv_model <- lm(formula = gad_score ~ activity_score_trans, 
+               data = joined_table)
+
+mv_model <- lm(formula = gad_score ~ 
+                 activity_score_trans + age_at_assessment_0 + sex + 
+                 scale(bmi) +
+                 scale(townsend_deprivation) + alcohol_intake_frequency + 
+                 smoking_status + 
+                 biobank_centre, 
+               data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+activity_score_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "activity_score_trans", "IL6 activity score (incl. sub. step)", term))
+
+
+# CRP
+uv_model <- lm(formula = gad_score ~ crp_sd_trans, 
+                data = joined_table)
+
+mv_model <- lm(formula = gad_score ~ 
+                  crp_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = FALSE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+crp_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "crp_sd_trans", "CRP", term))
+
+
+# Combine all exposures
+all_exposures_dep_score <- rbind(il6_combined_table,
+                                  il6r_combined_table,
+                                  il6st_combined_table,
+                                  crp_combined_table,
+                                  dimer_combined_table,
+                                  trimer_combined_table,
+                                  free_dimer_combined_table,
+                                  free_il6_combined_table,
+                                  il6_activity_combined_table)
+
+write.csv(all_exposures_dep_score, "Outputs/all_exposures_dep_score.csv")
+```
+
+
+# -----------------------------------------------------#
+## Positive control - rheumatoid arthritis
+# -----------------------------------------------------#
+
+# Remove those with "Prefer not to answer" for alcohol_intake_frequency.
+# These are all 0 for rheumatoid arthritis and stop the modelling running.
+
+```{r}
+joined_table %>% filter(alcohol_intake_frequency == "Prefer not to answer") %>% count(r_arthritis)
+
+joined_table <- joined_table %>% 
+filter(alcohol_intake_frequency != "Prefer not to answer")
+```
+
+
+```{r}
+# IL6
+uv_model <- glm(formula = r_arthritis ~ il6_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  il6_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6_sd_trans", "IL6", term))
+
+
+# IL6R
+uv_model <- glm(formula = r_arthritis ~ il6r_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  il6r_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6r_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6r_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6r_sd_trans", "IL6R", term))
+
+
+# IL6ST
+uv_model <- glm(formula = r_arthritis ~ il6st_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  il6st_sd_trans + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "il6st_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+il6st_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "il6st_sd_trans", "IL6ST", term))
+
+
+# Dimer
+uv_model <- glm(formula = r_arthritis ~ bin_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  bin_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(bin_complex = scale(bin_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "bin_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "bin_complex", "Dimer", term))
+
+
+# Trimer
+uv_model <- glm(formula = r_arthritis ~ tern_complex, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  tern_complex + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(tern_complex = scale(tern_complex)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "tern_complex") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+trimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "tern_complex", "Trimer", term))
+
+
+# Free dimer
+uv_model <- glm(formula = r_arthritis ~ dimer2, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  dimer2 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(dimer2 = scale(dimer2)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "dimer2") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_dimer_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "dimer2", "Free dimer", term))
+
+
+# Free IL6
+uv_model <- glm(formula = r_arthritis ~ free_il6, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  free_il6 + age_at_assessment_0 + sex + scale(bmi) + 
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table %>%
+                  mutate(free_il6 = scale(free_il6)))
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "free_il6") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+free_il6_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "free_il6", "Free IL6", term))
+
+
+# Activity score including substitution step
+uv_model <- glm(formula = r_arthritis ~ activity_score_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  activity_score_trans + age_at_assessment_0 + sex +
+                  scale(bmi) +
+                  scale(townsend_deprivation) + alcohol_intake_frequency + 
+                  smoking_status +  
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "activity_score_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+activity_score_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "activity_score_trans", "IL6 activity score (incl. sub. step)", term))
+
+
+
+# CRP
+uv_model <- glm(formula = r_arthritis ~ crp_sd_trans, 
+                family = "binomial", data = joined_table)
+
+mv_model <- glm(formula = r_arthritis ~ 
+                  crp_sd_trans + age_at_assessment_0 + sex + bmi + 
+                  townsend_deprivation + alcohol_intake_frequency + 
+                  smoking_status + 
+                  biobank_centre, 
+                family = "binomial", data = joined_table)
+
+uv_model <- broom::tidy(uv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model1 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model1)
+
+mv_model <- broom::tidy(mv_model, exp = TRUE, conf.int = TRUE) %>%
+  filter(term == "crp_sd_trans") %>% 
+  # round to 2 decimal places
+  mutate(across(where(is.numeric), round, digits = 2)) %>%
+  mutate(model2 = paste0(estimate, " [", conf.low, " - ", conf.high, "]")) %>%
+  select(term, model2)
+
+crp_combined_table <- merge(uv_model, mv_model) %>%
+  mutate(term = ifelse(term == "crp_sd_trans", "CRP", term))
+```
+
+```{r}
+# Combine all exposures
+all_exposures_r_arth <- rbind(il6_combined_table,
+                                  il6r_combined_table,
+                                  il6st_combined_table,
+                                  crp_combined_table,
+                                  dimer_combined_table,
+                                  trimer_combined_table,
+                                  free_dimer_combined_table,
+                                  free_il6_combined_table,
+                                  activity_score_combined_table)
+
+all_exposures_r_arth
+
+write.csv(all_exposures_r_arth, "/home/rstudio-server/Outputs/all_exposures_r_arthritis.csv")
+```
+

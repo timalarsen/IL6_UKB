@@ -1,0 +1,633 @@
+---
+title: "IL6 activity"
+date: "11/06/2025"
+output: html_notebook
+---
+
+## Background info:
+
+## Loading the data
+```{r}
+
+library(tidyverse)
+# Load data
+proteomics <- read.csv("/home/rstudio-server/Outputs/data.csv")
+
+# Remove those who have chosen to drop from the study
+# dx download Data -r
+exclusion_list <- read.csv("/home/rstudio-server/Data/w26999_20241217.csv")
+
+proteomics %>% select(eid, starts_with("il"), 
+                      starts_with("interleukin"),
+                      starts_with("tnf"),
+                      starts_with("ifn"),
+                      starts_with("cxcl8")) %>%
+  colnames()
+
+# Select variables to keep for correlation plots
+var_list <- c("il2", "il4", "cxcl8", "il10", "il12a_il12b", "il13",
+              "tnfaip2", "tnfaip8", "ifng")
+
+il6_activity <- proteomics %>% 
+  select(eid, starts_with("il6"), all_of(var_list)) %>%
+  filter(!eid %in% exclusion_list$X1005501)
+
+# Summary statistics for the proteins
+il6_activity %>% summary()
+
+```
+
+## Histograms of key proteins
+
+```{r echo = FALSE}
+## Histograms
+ggplot(il6_activity, aes(x = il6)) + 
+  geom_histogram(col = "black", fill = "blue", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "blue") +
+  ggtitle("IL6 values")
+
+ggplot(il6_activity, aes(x = il6r)) + 
+  geom_histogram(col = "black", fill = "blue", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "blue") +
+  ggtitle("IL6R values")
+
+ggplot(il6_activity, aes(x = il6st)) + 
+  geom_histogram(col = "black", fill = "blue", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "blue") + 
+  ggtitle("IL6ST values")
+
+
+```
+
+
+# -----------------------------------------------------#
+## Extreme values - filter using +/- 3*s.d. ##
+# -----------------------------------------------------#
+
+```{r}
+il6_activity <- il6_activity %>% 
+  filter(between(scale(il6), -3, 3),
+         between(scale(il6r), -3, 3),
+         between(scale(il6st), -3, 3))
+
+il6_activity <- il6_activity %>%
+  mutate(il6 = 2^(il6),
+         il6r = 2^(il6r),
+         il6st = 2^(il6st))
+```
+
+## Transformations based on means and standard deviations from 
+## other studies
+
+```{r}
+## Biobank data
+il6_ukb_mean = mean(il6_activity$il6, na.rm = TRUE)
+il6_ukb_sd = sd(il6_activity$il6, na.rm = TRUE)
+
+il6r_ukb_mean = mean(il6_activity$il6r, na.rm = TRUE)
+il6r_ukb_sd = sd(il6_activity$il6r, na.rm = TRUE)
+
+il6st_ukb_mean = mean(il6_activity$il6st, na.rm = TRUE)
+il6st_ukb_sd = sd(il6_activity$il6st, na.rm = TRUE)
+
+# il6 - pg/ml
+il6_new_mean = 2.19085
+il6_new_sd = 3.131343
+
+# il6r - ng/ml
+il6r_new_mean = 102.46
+il6r_new_sd = 53.59
+
+# il6st - ng/ml
+il6st_new_mean = 307.13
+il6st_new_sd = 63.47
+
+
+# Use new means and standard deviations to transform data
+
+il6_activity <- il6_activity %>%
+  mutate(il6_new = il6_new_mean + (il6 - il6_ukb_mean)*(il6_new_sd/il6_ukb_sd),
+         il6r_new = il6r_new_mean + (il6r - il6r_ukb_mean)*(il6r_new_sd/il6r_ukb_sd),
+         il6st_new = il6st_new_mean + (il6st - il6st_ukb_mean)*(il6st_new_sd/il6st_ukb_sd))
+```
+
+
+# Checks
+
+```{r}
+gather(il6_activity, factor_key = TRUE) %>%
+  group_by(key) %>%
+  summarise(mean = mean(value, na.rm = TRUE), 
+            sd = sd(value, na.rm = TRUE),
+            min = min(value, na.rm = TRUE),
+            max = max(value, na.rm = TRUE))
+
+round(mean(il6_activity$il6_new, na.rm = TRUE) - il6_new_mean, 10)
+round(sd(il6_activity$il6_new, na.rm = TRUE) - il6_new_sd, 10)
+round(mean(il6_activity$il6r_new, na.rm = TRUE) - il6r_new_mean, 10)
+round(sd(il6_activity$il6r_new, na.rm = TRUE) - il6r_new_sd, 10)
+round(mean(il6_activity$il6st_new, na.rm = TRUE) - il6st_new_mean, 10)
+round(sd(il6_activity$il6st_new, na.rm = TRUE) - il6st_new_sd, 10)
+```
+
+## Histograms
+```{r echo = FALSE}
+ggplot(il6_activity, aes(x = il6_new)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "red") +
+  ggtitle("IL6 new values")
+
+ggplot(il6_activity, aes(x = il6r_new)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "red") +
+  ggtitle("IL6R new values")
+
+ggplot(il6_activity, aes(x = il6st_new)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "red") + 
+  ggtitle("IL6ST new values")
+
+```
+
+# -----------------------------------------------------#
+### Deal with negative values ###
+# -----------------------------------------------------#
+
+```{r}
+il6_lod = 0.1
+il6r_lod = 0.008
+il6st_lod = 0.01 # change this
+
+# il6_filtered <- il6_activity %>% 
+#   filter(il6_new > il6_lod,
+#          il6r_new > il6r_lod,
+#          il6st_new >il6st_lod)
+
+il6_filtered <- il6_activity %>%
+  mutate(il6_new = ifelse(il6_new < il6_lod, il6_lod, il6_new),
+         il6r_new = ifelse(il6r_new < il6r_lod, il6r_lod, il6r_new),
+         il6st_new = ifelse(il6st_new < il6st_lod, il6st_lod, il6st_new))
+
+```
+
+# -----------------------------------------------------#
+## IL6 activity calculation ##
+# -----------------------------------------------------#
+```{r}
+# binding affinities
+k1 = 0.5
+k2 = 0.05
+
+il6_filtered <- il6_filtered %>% 
+  mutate(il6_nm = il6_new/(1000*23.7),
+         il6r_nm = il6r_new/50,
+         il6st_nm = il6st_new/100)
+
+il6_filtered <- il6_filtered %>%
+  mutate(
+    bin_1 = 0.5*(il6_nm + il6r_nm + k1),
+#    bin_2 = il6r_nm**2 + il6_nm**2 + 2*(il6_nm*k1) + k1**2) %>%
+    bin_2 = ((il6_nm + il6r_nm  + k1)/2)**2 - (il6_nm*il6r_nm)) %>%
+  mutate(bin_3 = sqrt(bin_2)) %>%
+  mutate(bin_complex = bin_1 - bin_3)
+
+il6_filtered <- il6_filtered %>%
+  mutate(tern_1 = 0.5*(bin_complex + il6st_nm + k2),
+#         tern_2 = bin_complex**2 + il6st_nm**2 + 2*(bin_complex*k2) + k2**2) %>%
+         tern_2 = ((bin_complex + il6st_nm + k2)/2)**2 - (bin_complex*il6st_nm)) %>%
+  mutate(tern_3 = sqrt(tern_2)) %>%
+  mutate(tern_complex = tern_1 - tern_3) %>%
+  mutate(dimer2 = bin_complex - tern_complex,
+         free_il6 = il6_nm - bin_complex) %>%
+  mutate(activity_score_sub = dimer2/tern_complex,
+         il6_activity_score = bin_complex/tern_complex)
+
+il6_filtered <- il6_filtered %>%
+  filter(between(scale(il6_activity_score), -3, 3))
+
+```
+
+## Histogram for IL6 activity
+
+```{r echo = FALSE}
+ggplot(il6_filtered, aes(x = il6_activity_score)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "red") + 
+  ggtitle("IL6 activity score")
+
+ggplot(il6_filtered, aes(x = activity_score_sub)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density))) + 
+  geom_density(alpha = 0.1, fill = "red") + 
+  ggtitle("IL6 activity score (including substitution step)")
+
+```
+
+# Check
+#```{r}
+# il6_filtered %>% 
+#   select(il6_new, il6r_new, il6st_new) %>%
+#   gather(factor_key = TRUE) %>% 
+#   group_by(key) %>%
+#   summarise(mean = round(mean(value, na.rm = TRUE),2), 
+#             sd = round(sd(value, na.rm = TRUE),2),
+#             min = round(min(value, na.rm = TRUE),2),
+#             max = round(max(value, na.rm = TRUE),2))
+
+#```
+
+## Correlations between IL6 activity measure and proteins
+
+```{r}
+# Dimer
+cor(il6_filtered$il6_new, il6_filtered$bin_complex, use = "pair")
+
+cor(il6_filtered$il6r_new, il6_filtered$bin_complex, use = "pair")
+
+cor(il6_filtered$il6st_new, il6_filtered$bin_complex, use = "pair")
+
+# Dimer minus trimer
+cor(il6_filtered$il6_new, il6_filtered$dimer2, use = "pair")
+
+cor(il6_filtered$il6r_new, il6_filtered$dimer2, use = "pair")
+
+cor(il6_filtered$il6st_new, il6_filtered$dimer2, use = "pair")
+
+# Activity score
+cor(il6_filtered$il6_new, il6_filtered$il6_activity_score, use = "pair")
+
+cor(il6_filtered$il6r_new, il6_filtered$il6_activity_score, use = "pair")
+
+cor(il6_filtered$il6st_new, il6_filtered$il6_activity_score, use = "pair")
+```
+
+# -----------------------------------------------------#
+### Protein correlation plots ###
+# -----------------------------------------------------#
+
+```{r echo = FALSE}
+install.packages("corrplot")
+library(corrplot)
+
+
+correlation_plot <- corrplot(cor(il6_filtered %>% 
+                                   select(bin_complex, tern_complex, dimer2,  
+                                          il6, il6r, il6st, all_of(var_list)), 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number")
+```
+
+
+# -----------------------------------------------------#
+### Depression and confounders data ###
+# -----------------------------------------------------#
+
+```{r}
+dep_data <- read.csv("/home/rstudio-server/Data/confounders_data_icd.csv")
+
+dep_data %>% colnames()
+dep_data %>% dim()
+dep_data %>% head()
+dep_data %>% glimpse()
+
+dep_data <- dep_data %>% 
+  rename("crp" = "p30710_i0")
+
+dep_data %>% count(p29004)
+
+```
+## Join CRP to proteomics data for correlation plot
+
+```{r}
+library(corrplot)
+correlation_plot <- corrplot(cor(il6_filtered %>% 
+                                          left_join(dep_data %>% select(eid, crp), by = "eid") %>%
+                                   select(bin_complex, tern_complex, dimer2,  
+                                          il6, il6r, il6st, crp, all_of(var_list)) , 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number")
+```
+                             
+
+## Rewrite depression and anxiety symptom variables as numeric
+
+```{r}
+dep_data <- dep_data %>%
+  mutate(dep_anhedonia = case_when(p29002 == "Not at all" ~ 0,
+                                   p29002 == "Several days" ~ 1,
+                                   p29002 == "More than half the days" ~ 2,
+                                   p29002 == "Nearly every day" ~ 3,
+                                   TRUE ~ NA_real_),
+         dep_mood = case_when(p29003 == "Not at all" ~ 0,
+                              p29003 == "Several days" ~ 1,
+                              p29003 == "More than half the days" ~ 2,
+                              p29003 == "Nearly every day" ~ 3,
+                              TRUE ~ NA_real_),
+         dep_sleep = case_when(p29004 == "Not at all" ~ 0,
+                               p29004 == "Several days" ~ 1,
+                               p29004 == "More than half the days" ~ 2,
+                               p29004 == "Nearly every day" ~ 3,
+                               TRUE ~ NA_real_),
+         dep_fatigue = case_when(p29005 == "Not at all" ~ 0,
+                                 p29005 == "Several days" ~ 1,
+                                 p29005 == "More than half the days" ~ 2,
+                                 p29005 == "Nearly every day" ~ 3,
+                                 TRUE ~ NA_real_),
+         dep_appetite = case_when(p29006 == "Not at all" ~ 0,
+                                  p29006 == "Several days" ~ 1,
+                                  p29006 == "More than half the days" ~ 2,
+                                  p29006 == "Nearly every day" ~ 3,
+                                  TRUE ~ NA_real_),
+         dep_inadequacy = case_when(p29007 == "Not at all" ~ 0,
+                                    p29007 == "Several days" ~ 1,
+                                    p29007 == "More than half the days" ~ 2,
+                                    p29007 == "Nearly every day" ~ 3,
+                                    TRUE ~ NA_real_),
+         dep_cognitive = case_when(p29008 == "Not at all" ~ 0,
+                                   p29008 == "Several days" ~ 1,
+                                   p29008 == "More than half the days" ~ 2,
+                                   p29008 == "Nearly every day" ~ 3,
+                                   TRUE ~ NA_real_),
+         dep_psychomotor = case_when(p29009 == "Not at all" ~ 0,
+                                     p29009 == "Several days" ~ 1,
+                                     p29009 == "More than half the days" ~ 2,
+                                     p29009 == "Nearly every day" ~ 3,
+                                     TRUE ~ NA_real_),
+         dep_suicidal = case_when(p29010 == "Not at all" ~ 0,
+                                  p29010 == "Several days" ~ 1,
+                                  p29010 == "More than half the days" ~ 2,
+                                  p29010 == "Nearly every day" ~ 3,
+                                  TRUE ~ NA_real_)
+  ) %>% 
+  # GAD variables
+  mutate(a1_anxiety = case_when(p20506 == "Not at all" ~ 0,
+                                p20506 == "Several days" ~ 1,
+                                p20506 == "More than half the days" ~ 2,
+                                p20506 == "Nearly every day" ~ 3,
+                                TRUE ~ NA_real_),
+         a2_worrying = case_when(p20509 == "Not at all" ~ 0,
+                                p20509 == "Several days" ~ 1,
+                                p20509 == "More than half the days" ~ 2,
+                                p20509 == "Nearly every day" ~ 3,
+                                TRUE ~ NA_real_),
+         a3_gen_worrying = case_when(p20520 == "Not at all" ~ 0,
+                                     p20520 == "Several days" ~ 1,
+                                     p20520 == "More than half the days" ~ 2,
+                                     p20520 == "Nearly every day" ~ 3,
+                                     TRUE ~ NA_real_),
+         a4_relax = case_when(p20515 == "Not at all" ~ 0,
+                              p20515 == "Several days" ~ 1,
+                              p20515 == "More than half the days" ~ 2,
+                              p20515 == "Nearly every day" ~ 3,
+                              TRUE ~ NA_real_),
+         a5_restless = case_when(p20516 == "Not at all" ~ 0,
+                                 p20516 == "Several days" ~ 1,
+                                 p20516 == "More than half the days" ~ 2,
+                                 p20516 == "Nearly every day" ~ 3,
+                                 TRUE ~ NA_real_),
+         a6_irritability = case_when(p20505 == "Not at all" ~ 0,
+                                     p20505 == "Several days" ~ 1,
+                                     p20505 == "More than half the days" ~ 2,
+                                     p20505 == "Nearly every day" ~ 3,
+                                     TRUE ~ NA_real_),
+         a7_foreboding = case_when(p20512 == "Not at all" ~ 0,
+                                   p20512 == "Several days" ~ 1,
+                                   p20512 == "More than half the days" ~ 2,
+                                   p20512 == "Nearly every day" ~ 3,
+                                   TRUE ~ NA_real_))
+
+# Total scores for depression and GAD
+dep_data <- dep_data %>% 
+  rowwise() %>%
+  mutate(dep_psychological = sum(dep_anhedonia, 
+                                 dep_mood, 
+                                 dep_inadequacy, 
+                                 dep_suicidal),
+         dep_somatic = sum(dep_sleep,
+                           dep_fatigue,
+                           dep_appetite,
+                           dep_cognitive,
+                           dep_psychomotor),
+         gad_score = sum(a1_anxiety, 
+                         a2_worrying,
+                         a3_gen_worrying,
+                         a4_relax,
+                         a5_restless,
+                         a6_irritability,
+                         a7_foreboding))
+
+dep_data <- dep_data %>%
+  mutate(
+         # If 'Source of report of F32 (depressive episode)' or 
+         # 'Source of report of F33 (recurrent depressive disorder)' are blank,
+         # dep_diagnosis = 0, otherwise 1
+         dep_diagnosis = ifelse(p130895 == "" & p130897 == "", 0, 1)) %>%
+  mutate(
+         # If 'Source of report of F40 (phobic anxiety disorders)' or 
+         # 'Source of report of F41 (other anxiety disorders)' are blank,
+         # gad_diagnosis = 0, otherwise 1
+         gad_diagnosis = ifelse(p130905 == "" & p130907 == "", 0, 1)) %>%
+  mutate(dep_total_score = dep_psychological + dep_somatic)
+
+# Psychosis diagnosis
+dep_data$psychosis <- ifelse(grepl("F20|F21|F22|F23|F24|F25|F28|F29",
+                                   dep_data$p41270),1,0)
+
+# Rheumatoid arthritis
+dep_data$r_arthritis <- ifelse(grepl("M05.0|M05.1|M05.2|M05.3|M05.4|M05.5|
+                                     M05.6|M06.0|M06.8|M06.9",
+                                   dep_data$p41270),1,0)
+
+```
+
+## Rescale confounders
+
+```{r}
+dep_data <- dep_data %>% 
+  mutate(bmi_cat = case_when(
+    p21001_i0 < 18.5 ~ "Underweight",
+    p21001_i0 >= 18.5 & p21001_i0 < 25 ~ "Healthy weight",
+    p21001_i0 >= 25 & p21001_i0 < 30 ~ "Overweight",
+    p21001_i0 >= 30 & p21001_i0 < 40 ~ "Obese",
+    p21001_i0 >= 40 ~ "Severely obese",
+    TRUE ~ NA_character_
+  ),
+  sex = ifelse(sex == "Female", 0, 1)
+)
+
+```
+
+
+# -----------------------------------------------------#
+### Join proteomics to depression data ###
+# -----------------------------------------------------#
+
+```{r}
+joined_table <- merge(il6_filtered, dep_data, by = "eid") %>%
+  rename("age_at_assessment_0" = "p21003_i0",
+         "sex" = "p31",
+         "smoking_status" = "p20116_i0",
+         "bmi" = "p21001_i0",
+         "townsend_deprivation" = "p22189",
+         "alcohol_intake_frequency" = "p1558_i0",
+         "physical_activity" = "p6164_i0",
+         "diabetes_diagnosis" = "p2443_i0",
+         "vascular_heart_diagnoses" = "p6150_i0",
+         "fasting_time" = "p74_i0",
+         "biobank_centre" = "p54_i0")
+
+# Standard deviation units for regression. Makes the proteins more comparable
+joined_table <- joined_table %>% mutate(il6_sd_trans = il6_new/sd(il6_new, na.rm = TRUE),
+                                        il6r_sd_trans = il6r_new/sd(il6r_new, na.rm = TRUE),
+                                        il6st_sd_trans = il6st_new/sd(il6st_new, na.rm = TRUE),
+                                        il6_activity_sd_trans = il6_activity_score/sd(il6_activity_score, na.rm = TRUE),
+                                        activity_score_trans = activity_score_sub/sd(activity_score_sub, na.rm = TRUE),
+                                        crp_sd_trans = crp/sd(crp, na.rm = TRUE))
+
+# test_join <- dep_data %>% left_join(il6_filtered, by = "eid") %>%
+#   filter(!is.na(il6_activity_score))
+```
+
+
+## Depression and anxiety total score histograms
+
+```{r}
+ggplot(joined_table, aes(x = dep_total_score)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density)), bins = 28) + 
+  geom_density(alpha = 0.1, fill = "red") + 
+  ggtitle("PHQ-9 score")
+
+ggplot(joined_table, aes(x = gad_score)) + 
+  geom_histogram(col = "black", fill = "red", aes(y = after_stat(density)), bins = 28) + 
+  geom_density(alpha = 0.1, fill = "red") + 
+  ggtitle("GAD-7 score")
+
+
+```
+## Save joined table
+```{r}
+write.csv(joined_table, file = "/home/rstudio-server/Data/joined_table_analysis.csv")
+```
+
+
+# -----------------------------------------------------#
+### Plots for protein levels by depression status
+# -----------------------------------------------------#
+ 
+```{r echo = FALSE}
+
+# IL6
+ggplot(joined_table %>% mutate(dep_diagnosis = ifelse(dep_diagnosis == 0, "Control", "Case")), aes(x=dep_diagnosis, y=il6_new, fill=dep_diagnosis)) + 
+  geom_boxplot(alpha=0.3) +
+  theme(legend.position="none") +
+  ggtitle("IL6 levels by lifetime depression diagnosis") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+# IL6R
+ggplot(joined_table %>% mutate(dep_diagnosis = ifelse(dep_diagnosis == 0, "Control", "Case")), aes(x=dep_diagnosis, y=il6r_new, fill=dep_diagnosis)) + 
+  geom_boxplot(alpha=0.3) +
+  theme(legend.position="none") +
+  ggtitle("IL6R levels by lifetime depression diagnosis") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+# IL6ST
+ggplot(joined_table %>% mutate(dep_diagnosis = ifelse(dep_diagnosis == 0, "Control", "Case")), aes(x=dep_diagnosis, y=il6st_new, fill=dep_diagnosis)) + 
+  geom_boxplot(alpha=0.3) +
+  theme(legend.position="none") +
+  ggtitle("IL6ST levels by lifetime depression diagnosis") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+# IL6 activity score
+ggplot(joined_table %>% mutate(dep_diagnosis = ifelse(dep_diagnosis == 0, "Control", "Case")), aes(x=dep_diagnosis, y=activity_score_sub, fill=dep_diagnosis)) + 
+  geom_boxplot(alpha=0.3) +
+  theme(legend.position="none") +
+  ggtitle("IL6 activity score by lifetime depression diagnosis") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+```
+
+```{r}
+# CRP
+
+ggplot(joined_table %>% mutate(dep_diagnosis = ifelse(dep_diagnosis == 0, "Control", "Case")) %>% 
+         filter(!is.na(crp), between(scale(il6), -3, 3)), aes(x=dep_diagnosis, y=crp, fill=dep_diagnosis)) + 
+  geom_boxplot(alpha=0.3) +
+  theme(legend.position="none") +
+  ggtitle("CRP lifetime depression diagnosis") +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+
+# ------------------------------------------------------------#
+### Further correlation plots based on IL6/IL6ST/CRP levels ###
+# ------------------------------------------------------------#
+
+```{r}
+corr_data <- joined_table %>% 
+  select(bin_complex, tern_complex, dimer2, free_il6,
+         il6, il6r, il6st, crp, all_of(var_list), il6_new, il6r_new, il6st_new) %>%
+  mutate(il6_tert = ntile(il6_new, 3),
+         il6st_tert = ntile(il6st_new, 3),
+         crp_group = ifelse(crp < 10, "Below 10", "10 or above")) %>%
+  mutate(il6_tert = if_else(il6_tert == 1, 'Low', if_else(il6_tert == 2, 'Medium', 'High')),
+         il6st_tert = if_else(il6st_tert == 1, 'Low', if_else(il6st_tert == 2, 'Medium', 'High'))) %>%
+  rename(dimer = bin_complex,
+         trimer = tern_complex,
+         free_dimer = dimer2)
+```
+
+## Loop over IL6 tertiles
+
+```{r}
+
+library(corrplot)
+
+for (i in unique(corr_data$il6_tert)) {
+  corrplot(cor(corr_data %>% 
+                 filter(il6_tert == i) %>%
+                                   select(il6, dimer, trimer, free_il6, free_dimer), 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number",
+                             title = paste0(i, " IL6"))
+}
+```
+
+
+## Loop over IL6ST tertiles
+
+```{r}
+for (i in unique(corr_data$il6st_tert)) {
+  corrplot(cor(corr_data %>% 
+                 filter(il6st_tert == i) %>%
+                                   select(il6, dimer, trimer, free_il6, free_dimer), 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number",
+                             title = paste0(i, " IL6ST"))
+}
+
+```
+
+## Loop over CRP levels (< or >= 10)
+
+```{r}
+
+corrplot(cor(corr_data %>%
+                 filter(crp_group == "10 or above") %>%
+                                   select(il6, dimer, trimer, free_il6, free_dimer), 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number",
+         title = "CRP levels >= 10mg/L")
+
+corrplot(cor(corr_data %>%
+                 filter(crp_group == "Below 10") %>%
+                                   select(il6, dimer, trimer, free_il6, free_dimer), 
+                                 use = 'complete.obs'), tl.cex = 0.5, 
+                             number.cex = 0.6, col = COL2('RdBu', 10),
+                             method = "number",
+         title = "CRP levels > 10mg/L")
+
+```
